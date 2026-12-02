@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { eventsRouter } from "./routes/events.js";
+import { attendeesRouter } from "./routes/attendees.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3001);
@@ -13,6 +14,7 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/events", eventsRouter);
+app.use("/api/events/:id/attendees", attendeesRouter);
 
 app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`);

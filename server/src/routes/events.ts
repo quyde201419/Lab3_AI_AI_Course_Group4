@@ -9,8 +9,10 @@ export const eventsRouter = Router();
 // "%" and "_" as wildcards and only ignores case for ASCII letters (not "Đ"/"đ").
 eventsRouter.get("/", async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().toLocaleLowerCase() : "";
-  const events = await prisma.event.findMany({ orderBy: { startsAt: "asc" } });
-  res.json(q ? events.filter((ev) => ev.title.toLocaleLowerCase().includes(q)) : events);
+  const events = await prisma.event.findMany({ orderBy: { startsAt: "asc" }, include: { _count: { select: { attendees: true } } } });
+  const matching = q ? events.filter((ev) => ev.title.toLocaleLowerCase().includes(q)) : events;
+  // US-03: expose the number of sign-ups as attendeeCount
+  res.json(matching.map(({ _count, ...ev }) => ({ ...ev, attendeeCount: _count.attendees })));
 });
 
 // US-01: create an event

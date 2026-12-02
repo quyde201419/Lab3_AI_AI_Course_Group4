@@ -36,7 +36,7 @@ export function App() {
       <h2>Events</h2>
       <SearchBox onSearch={setSearch} />
       {error && <p className="error">{error}</p>}
-      <EventList events={events} searching={search !== ""} />
+      <EventList events={events} searching={search !== ""} onChanged={reload} />
     </main>
   );
 }

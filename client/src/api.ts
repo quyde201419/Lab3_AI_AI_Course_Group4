@@ -5,6 +5,12 @@ export type EventItem = {
   location: string;
   startsAt: string;
   createdAt: string;
+  attendeeCount: number;
+};
+
+export type SignUpInput = {
+  name: string;
+  email: string;
 };
 
 export type NewEvent = {
@@ -26,6 +32,16 @@ async function handle<T>(res: Response): Promise<T> {
 export async function fetchEvents(q = ""): Promise<EventItem[]> {
   const query = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
   return handle(await fetch(`/api/events${query}`));
+}
+
+export async function signUp(eventId: number, input: SignUpInput): Promise<void> {
+  await handle(
+    await fetch(`/api/events/${eventId}/attendees`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
 }
 
 export async function createEvent(input: NewEvent): Promise<EventItem> {

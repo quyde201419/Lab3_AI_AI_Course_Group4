@@ -14,4 +14,16 @@ model Event {
   location    String
   startsAt    DateTime
   createdAt   DateTime @default(now())
+  attendees   Attendee[]
+}
+
+model Attendee {
+  id        Int      @id @default(autoincrement())
+  eventId   Int
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, email])
 }
