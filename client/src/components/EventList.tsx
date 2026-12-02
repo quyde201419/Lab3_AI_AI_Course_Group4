@@ -1,9 +1,17 @@
 import { EventItem } from "../api";
 import { SignUpForm } from "./SignUpForm";
 
-export function EventList({ events, onChanged }: { events: EventItem[]; onChanged: () => void }) {
+export function EventList({
+  events,
+  searching,
+  onChanged,
+}: {
+  events: EventItem[];
+  searching: boolean;
+  onChanged: () => void;
+}) {
   if (events.length === 0) {
-    return <p>No events yet.</p>;
+    return <p>{searching ? "No events found" : "No events yet."}</p>;
   }
 
   return (
