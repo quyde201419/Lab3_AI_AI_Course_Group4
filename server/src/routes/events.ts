@@ -4,9 +4,13 @@ import { prisma } from "../db.js";
 export const eventsRouter = Router();
 
 // US-01: list all events, soonest first
-eventsRouter.get("/", async (_req, res) => {
+// US-02: optional ?q= filters by title (case-insensitive); empty q means no filter.
+// Filtered in JS, not with Prisma `contains`: on SQLite that becomes LIKE, which treats
+// "%" and "_" as wildcards and only ignores case for ASCII letters (not "Đ"/"đ").
+eventsRouter.get("/", async (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim().toLocaleLowerCase() : "";
   const events = await prisma.event.findMany({ orderBy: { startsAt: "asc" } });
-  res.json(events);
+  res.json(q ? events.filter((ev) => ev.title.toLocaleLowerCase().includes(q)) : events);
 });
 
 // US-01: create an event

@@ -23,8 +23,9 @@ async function handle<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function fetchEvents(): Promise<EventItem[]> {
-  return handle(await fetch("/api/events"));
+export async function fetchEvents(q = ""): Promise<EventItem[]> {
+  const query = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  return handle(await fetch(`/api/events${query}`));
 }
 
 export async function createEvent(input: NewEvent): Promise<EventItem> {
