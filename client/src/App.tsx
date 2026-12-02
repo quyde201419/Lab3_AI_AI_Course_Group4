@@ -26,7 +26,7 @@ export function App() {
       <EventForm onCreated={load} />
       <h2>Events</h2>
       {error && <p className="error">{error}</p>}
-      <EventList events={events} />
+      <EventList events={events} onChanged={load} />
     </main>
   );
 }

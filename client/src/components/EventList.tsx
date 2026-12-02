@@ -1,6 +1,7 @@
 import { EventItem } from "../api";
+import { SignUpForm } from "./SignUpForm";
 
-export function EventList({ events }: { events: EventItem[] }) {
+export function EventList({ events, onChanged }: { events: EventItem[]; onChanged: () => void }) {
   if (events.length === 0) {
     return <p>No events yet.</p>;
   }
@@ -14,6 +15,8 @@ export function EventList({ events }: { events: EventItem[] }) {
             {new Date(ev.startsAt).toLocaleString()} · {ev.location}
           </div>
           {ev.description && <p>{ev.description}</p>}
+          <div className="going">{ev.attendeeCount} going</div>
+          <SignUpForm eventId={ev.id} onSignedUp={onChanged} />
         </li>
       ))}
     </ul>
