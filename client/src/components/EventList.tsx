@@ -1,8 +1,8 @@
 import { EventItem } from "../api";
 
-export function EventList({ events }: { events: EventItem[] }) {
+export function EventList({ events, searching }: { events: EventItem[]; searching: boolean }) {
   if (events.length === 0) {
-    return <p>No events yet.</p>;
+    return <p>{searching ? "No events found" : "No events yet."}</p>;
   }
 
   return (
