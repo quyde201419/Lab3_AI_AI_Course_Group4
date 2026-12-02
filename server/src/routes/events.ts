@@ -5,8 +5,9 @@ export const eventsRouter = Router();
 
 // US-01: list all events, soonest first
 eventsRouter.get("/", async (_req, res) => {
-  const events = await prisma.event.findMany({ orderBy: { startsAt: "asc" } });
-  res.json(events);
+  const events = await prisma.event.findMany({ orderBy: { startsAt: "asc" }, include: { _count: { select: { attendees: true } } } });
+  // US-03: expose the number of sign-ups as attendeeCount
+  res.json(events.map(({ _count, ...ev }) => ({ ...ev, attendeeCount: _count.attendees })));
 });
 
 // US-01: create an event
