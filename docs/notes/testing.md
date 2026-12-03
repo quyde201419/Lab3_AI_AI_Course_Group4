@@ -34,6 +34,14 @@ How to run: `npm test` (unit + API) · `npm run test:e2e` (Playwright). Server t
 
 | 22 | client: EventForm clears after success, shows server error | US-01 AC1/AC2 | Added after the weak-test hunt |
 
+## Setup pitfalls found while running
+
+- **E2E started before the API was up.** `webServer` only waited for the UI on :5173, so the first request went through the
+  Vite proxy to a dead API → "Request failed (500)". Fixed: Playwright now waits for `http://localhost:3001/api/health` too.
+- **`prisma generate` from the repo root** creates a client that does not load `server/.env`
+  ("Environment variable not found: DATABASE_URL" in dev). `npm install` runs it from `server/` (postinstall), which is correct.
+  CI is not affected because it passes `DATABASE_URL` explicitly. If it happens locally: `cd server; npx prisma generate`.
+
 ## Weak-test hunt
 
 **1. Search** – `grep -rnE "toBeDefined\(|toBeTruthy\(|it\.skip|test\.skip|xit\(|vi\.mock"` over `server/tests`, `client/src`, `e2e`: no hits.
