@@ -25,7 +25,20 @@ form.card {
   gap: 8px;
 }
 
-form.card label {
+form.edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+form.card label,
+form.edit label {
   display: flex;
   flex-direction: column;
   gap: 4px;

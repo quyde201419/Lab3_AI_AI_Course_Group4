@@ -44,6 +44,22 @@ export async function signUp(eventId: number, input: SignUpInput): Promise<void>
   );
 }
 
+export async function updateEvent(id: number, input: NewEvent): Promise<EventItem> {
+  return handle(
+    await fetch(`/api/events/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function deleteEvent(id: number): Promise<void> {
+  const res = await fetch(`/api/events/${id}`, { method: "DELETE" });
+  // 204 has no body, so do not go through handle()'s res.json() on success.
+  if (!res.ok) await handle(res);
+}
+
 export async function createEvent(input: NewEvent): Promise<EventItem> {
   return handle(
     await fetch("/api/events", {

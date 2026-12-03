@@ -12,9 +12,9 @@ Event Hub is a small web app where a club or class can publish events and let pe
 | ID    | Priority | Story | Status | Pair |
 |-------|----------|-------|--------|------|
 | US-01 | Must     | As an organizer, I want to create an event and see the list of events, so that people know what is coming up. | Done (Lab 02) | – |
-| US-02 | Must     | As an attendee, I want to search events by title, so that I can quickly find the event I care about. | In progress (Lab 03) | Pair 1 |
-| US-03 | Must     | As an attendee, I want to sign up for an event with my name and email, so that the organizer knows I am coming. | In progress (Lab 03) | Pair 2 |
-| US-04 | Should   | As an organizer, I want to edit or delete an event, so that I can fix mistakes. | Todo | – |
+| US-02 | Must     | As an attendee, I want to search events by title, so that I can quickly find the event I care about. | Done (Lab 03) | Pair 1 |
+| US-03 | Must     | As an attendee, I want to sign up for an event with my name and email, so that the organizer knows I am coming. | Done (Lab 03) | Pair 2 |
+| US-04 | Must     | As an organizer, I want to edit or delete an event, so that I can fix mistakes. | In progress (Lab 04, test-first) | – |
 | US-05 | Could    | As an organizer, I want to export the attendee list as CSV, so that I can print it. | Todo | – |
 
 ## Acceptance criteria
@@ -35,8 +35,10 @@ Event Hub is a small web app where a club or class can publish events and let pe
 - AC3: Given I already signed up with the same email, when I sign up again for the same event, then I see "You are already signed up".
 
 ### US-04 – Edit or delete an event
-- AC1: An organizer can change title, location, date and description.
-- AC2: Deleting an event asks for confirmation first.
+- AC1: Given an event, when I change its title, location, date or description and click "Save", then the list shows the new values. (API: `PUT /api/events/:id` → 200 with the updated event.)
+- AC2: Given I clear the title, the location or enter an invalid date, when I save, then I see an error and the event is unchanged. (API: 400 `{ errors }`.)
+- AC3: Given an event with sign-ups, when I click "Delete" and confirm, then it disappears from the list and its sign-ups are removed too. If I cancel the confirmation, nothing is deleted. (API: `DELETE /api/events/:id` → 204.)
+- AC4: Given the event does not exist, when I edit or delete it, then I get "event not found". (API: 404.)
 
 ### US-05 – Export attendees
 - AC1: A "Download CSV" button on an event downloads `name,email,signedUpAt` rows.
