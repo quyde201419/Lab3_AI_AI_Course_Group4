@@ -1,0 +1,17 @@
+import express from "express";
+import cors from "cors";
+import { eventsRouter } from "./routes/events.js";
+import { attendeesRouter } from "./routes/attendees.js";
+
+// The Express app without listen(), so tests can import it (Supertest).
+export const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true });
+});
+
+app.use("/api/events", eventsRouter);
+app.use("/api/events/:id/attendees", attendeesRouter);
