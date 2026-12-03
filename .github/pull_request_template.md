@@ -1,26 +1,20 @@
-## What
-<!-- Which story does this PR implement? e.g. Implements US-02 (search events by title). -->
+<!-- Save as .github/pull_request_template.md in your repo -->
+## What & why
+Closes #<issue>. Short description of the change and the user story it implements.
 
-## How
-<!-- Main changes, one bullet each. -->
--
+## How it was built
+- Agent used: Claude Code (plan mode: yes/no)
+- Key prompt / plan summary:
 
-## Acceptance criteria check (manual)
-| AC  | How I checked | Result |
-|-----|---------------|--------|
-| AC1 |               |        |
-| AC2 |               |        |
+## How it was tested
+- [ ] `npm test` passes
+- [ ] New/updated tests: …
+- [ ] Manual test steps: …
 
-## AI usage
-<!-- How the agent was used: plan mode? What did you change in the plan? What did you reject? -->
--
+## Review checklist (reviewer)
+- [ ] I read every changed line and understand it
+- [ ] Acceptance criteria in the PRD are met
+- [ ] No secrets, no debug leftovers, no unrelated changes
+- [ ] Errors and edge cases are handled
 
-## Screenshots
-<!-- Optional -->
-
-## Checklist
-- [ ] Code does what the story asks, and nothing more
-- [ ] No leftover debug logs or commented-out code
-- [ ] Empty / invalid input is handled
-- [ ] No hard-coded URLs, secrets or magic numbers
-- [ ] I can explain every line at Demo Day
+## Notes / trade-offs / follow-ups
