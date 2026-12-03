@@ -22,10 +22,22 @@ export function EventForm({ onCreated }: { onCreated: () => void }) {
   return (
     <form onSubmit={submit} className="card">
       <h2>New event</h2>
-      <input placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
-      <input placeholder="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} required />
-      <input type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} required />
-      <textarea placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+      <label>
+        Title
+        <input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+      </label>
+      <label>
+        Location
+        <input value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} required />
+      </label>
+      <label>
+        Starts at
+        <input type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} required />
+      </label>
+      <label>
+        Description
+        <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+      </label>
       {error && <p className="error">{error}</p>}
       <button type="submit">Create event</button>
     </form>
