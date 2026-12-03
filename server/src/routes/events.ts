@@ -27,3 +27,45 @@ eventsRouter.post("/", async (req, res) => {
   const event = await prisma.event.create({ data: input.value });
   res.status(201).json(event);
 });
+
+function parseId(raw: string): number | null {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+// US-04: edit an event
+eventsRouter.put("/:id", async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ errors: ["event id must be a positive integer"] });
+    return;
+  }
+  const input = validateEventInput(req.body);
+  if (!input.ok) {
+    res.status(400).json({ errors: input.errors });
+    return;
+  }
+  if (!(await prisma.event.findUnique({ where: { id } }))) {
+    res.status(404).json({ errors: ["event not found"] });
+    return;
+  }
+
+  const event = await prisma.event.update({ where: { id }, data: input.value });
+  res.json(event);
+});
+
+// US-04: delete an event; its sign-ups go with it (onDelete: Cascade in schema.prisma)
+eventsRouter.delete("/:id", async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) {
+    res.status(400).json({ errors: ["event id must be a positive integer"] });
+    return;
+  }
+  if (!(await prisma.event.findUnique({ where: { id } }))) {
+    res.status(404).json({ errors: ["event not found"] });
+    return;
+  }
+
+  await prisma.event.delete({ where: { id } });
+  res.status(204).end();
+});
