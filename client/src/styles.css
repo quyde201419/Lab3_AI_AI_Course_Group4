@@ -32,9 +32,36 @@ button {
   padding: 6px 8px;
 }
 
+.search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
 .event-list {
   list-style: none;
   padding: 0;
+}
+
+.going {
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.signup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.signup input {
+  flex: 1 1 140px;
+}
+
+.signup .error {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .error {
