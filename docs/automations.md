@@ -82,7 +82,8 @@ Planted in a temporary commit: a debug `console.log` and an unvalidated `?limit=
 |---|---|---|
 | Time | TODO: your estimate | **23 s** |
 | Findings | – | **HIGH** `events.ts:15` `?limit` not validated, with 4 concrete cases (`abc` → empty list, `-2` drops the last two, `2.5` → 2, `0` ignored) – all 4 checked and true · **HIGH** no user story for `limit` · **MED** no tests for `limit` · **LOW** `npm test` is not strictly read-only (writes test.db) |
-| `console.log` | – | TODO: check the expanded output (Ctrl+O) – the summary said both planted problems were caught, but the copied text did not show the console.log line |
+| `console.log` | – | **HIGH** `events.ts:16` – quoted `console.log("events found:", matching.length);`, cited the CLAUDE.md rule, fix: delete it (read from the subagent's transcript) |
+| Caveat | – | our temporary commit message said "planted console.log + unvalidated ?limit", and the reviewer reads `git log` – so this trial was easier than real use. Next trial: neutral commit message. |
 | Invented lines? | – | none found |
 | Files changed by the reviewer | – | none (`git status` clean) |
 | Verdict | – | "Ready for PR: no" |
