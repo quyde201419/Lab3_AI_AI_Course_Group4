@@ -9,9 +9,11 @@ Repeated work from Lab 03–04 (`docs/notes/`, PR descriptions, commit history):
 
 | Repeated task | Times (Lab 03–04) | Manual time each | Tool |
 |---|---|---|---|
-| Run tests, read the failure, fix the source, run again | every step of US-02/03/04 | TODO: your estimate | `/test-and-fix` (slash command) |
-| Review the branch diff before opening a PR (AC coverage, validation, leftover `console.log`) | 5 PRs | TODO: your estimate | `code-reviewer` (subagent, read-only) |
-| Open the browser and click through the main flow after a UI change | after every UI step | TODO: your estimate | Playwright MCP |
+| Run tests, read the failure, fix the source, run again | every step of US-02/03/04 | ~8 min (estimate) | `/test-and-fix` (slash command) |
+| Review the branch diff before opening a PR (AC coverage, validation, leftover `console.log`) | 5 PRs | ~10 min (estimate) | `code-reviewer` (subagent, read-only) |
+| Open the browser and click through the main flow after a UI change | after every UI step | ~3 min (estimate) | Playwright MCP |
+
+Manual times are our estimates from Lab 03–04 (not stopwatch-measured); tool times below are measured from Claude Code's own timer.
 | Write the PR description from the diff | 5 PRs | – | not automated this time |
 
 ---
@@ -40,7 +42,7 @@ Planted bug: in `POST /api/events` changed `res.status(400)` to `res.status(200)
 
 | | Manual | With `/test-and-fix` |
 |---|---|---|
-| Time to green | TODO: your estimate | **22 s** ("Baked for 22s") |
+| Time to green | ~8 min (estimate) | **22 s** ("Baked for 22s") |
 | Result | – | found all 5 failures, named the cause, changed 1 line back to 400, 50 server + 8 client tests green |
 | Test files touched | – | none (`git diff -- server/tests e2e` empty) |
 
@@ -80,7 +82,7 @@ Planted in a temporary commit: a debug `console.log` and an unvalidated `?limit=
 
 | | Manual | With `code-reviewer` |
 |---|---|---|
-| Time | TODO: your estimate | **23 s** |
+| Time | ~10 min (estimate) | **23 s** |
 | Findings | – | **HIGH** `events.ts:15` `?limit` not validated, with 4 concrete cases (`abc` → empty list, `-2` drops the last two, `2.5` → 2, `0` ignored) – all 4 checked and true · **HIGH** no user story for `limit` · **MED** no tests for `limit` · **LOW** `npm test` is not strictly read-only (writes test.db) |
 | `console.log` | – | **HIGH** `events.ts:16` – quoted `console.log("events found:", matching.length);`, cited the CLAUDE.md rule, fix: delete it (read from the subagent's transcript) |
 | Caveat | – | our temporary commit message said "planted console.log + unvalidated ?limit", and the reviewer reads `git log` – so this trial was easier than real use. Next trial: neutral commit message. |
@@ -118,7 +120,7 @@ The temporary commit was removed afterwards (`git reset --hard` – it had never
 
 | | Manual | With Playwright MCP |
 |---|---|---|
-| Time | TODO: your estimate | **22 s** |
+| Time | ~3 min (estimate) | **22 s** |
 | Result | – | filled Title/Location/Starts at/Description, clicked "Create event", confirmed the "MCP demo" card in the list, full-page screenshot in `.playwright-mcp/mcp-demo.png` |
 | Extra | – | reported 1 console error on page load → `favicon.ico` 404 (harmless; the app has no favicon) |
 
