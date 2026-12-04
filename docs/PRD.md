@@ -14,8 +14,8 @@ Event Hub is a small web app where a club or class can publish events and let pe
 | US-01 | Must     | As an organizer, I want to create an event and see the list of events, so that people know what is coming up. | Done (Lab 02) | – |
 | US-02 | Must     | As an attendee, I want to search events by title, so that I can quickly find the event I care about. | Done (Lab 03) | Pair 1 |
 | US-03 | Must     | As an attendee, I want to sign up for an event with my name and email, so that the organizer knows I am coming. | Done (Lab 03) | Pair 2 |
-| US-04 | Must     | As an organizer, I want to edit or delete an event, so that I can fix mistakes. | In progress (Lab 04, test-first) | – |
-| US-05 | Could    | As an organizer, I want to export the attendee list as CSV, so that I can print it. | Todo | – |
+| US-04 | Must     | As an organizer, I want to edit or delete an event, so that I can fix mistakes. | Done (Lab 04, test-first) | – |
+| US-05 | Must     | As an organizer, I want to export the attendee list as CSV, so that I can print it. | In progress (Lab 05, Feature 4) | – |
 
 ## Acceptance criteria
 
@@ -41,7 +41,12 @@ Event Hub is a small web app where a club or class can publish events and let pe
 - AC4: Given the event does not exist, when I edit or delete it, then I get "event not found". (API: 404.)
 
 ### US-05 – Export attendees
-- AC1: A "Download CSV" button on an event downloads `name,email,signedUpAt` rows.
+- AC1: Given an event with sign-ups, when I download its attendee list, then I get a CSV file with the header `name,email,signedUpAt` and one row per sign-up, oldest first; `signedUpAt` is an ISO date. Only that event's sign-ups are included. (API: `GET /api/events/:id/attendees.csv` → 200, `Content-Type: text/csv`, downloaded as `event-<id>-attendees.csv`.)
+- AC2: Given an event with no sign-ups, the file contains only the header line.
+- AC3: Given a name that contains a comma, a double quote or a line break, the row still has exactly 3 columns (the value is quoted, quotes are doubled).
+- AC4 (security): Given a name that starts with `=`, `+`, `-` or `@`, the value is prefixed with `'` so a spreadsheet does not run it as a formula (CSV injection).
+- AC5: Given the event does not exist, I get "event not found" (404); a non-numeric id gives 400.
+- AC6: Each event card has a "Download CSV" link that downloads this file.
 
 ## Out of scope (for now)
 - Login / accounts
