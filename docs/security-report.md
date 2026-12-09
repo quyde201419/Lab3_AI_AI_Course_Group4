@@ -85,7 +85,40 @@ malformed JSON → 400 JSON, no internals; database error → 500 generic; concu
 After the fix: 3/3 pass; full suite green (server 53/53, client 8/8); `tsc --noEmit` clean.
 Re-run of the curl check now returns `400 {"errors":["invalid JSON"]}` with `Content-Type: application/json`.
 
-(F1, F3: filled in next.)
+### F3 – No maximum length on text fields (Medium)
+
+**Risk:** `validateEventInput` and `validateSignUp` only checked that fields were present, so
+title, location, description, name and email could each be as large as the whole request body
+(express.json limit, ~100 KB). A script posting thousands of such events or sign-ups fills the
+SQLite file, and every `GET /api/events` (run on each search keystroke) loads all of them.
+Found by AI review and manual reading; confirmed by the new tests (a 100 KB description was
+accepted with 200 OK).
+
+**Before → after:** commit `sec: max length on event and sign-up fields (F3)`
+
+```diff
++ export const MAX_LENGTH = { title: 200, location: 200, description: 2000, name: 100, email: 254 } as const;
++ checkMaxLength(errors, "title", title);
++ checkMaxLength(errors, "location", location);
++ checkMaxLength(errors, "description", description);
+  ...
++ checkMaxLength(errors, "name", name);
++ if (email too long) → "email must be at most 254 characters" (checked before the regex)
+```
+
+**Why the fix works:** the limit is enforced in `server/src/validation.ts`, which both the POST
+and PUT event routes and the sign-up route call before anything reaches Prisma. A request
+from the browser, curl or a script gets `400 { errors: ["<field> must be at most N characters"] }`
+and nothing is written. Lengths are measured after trimming, the same value that would be stored.
+Email length is checked before the regex, so the pattern never runs on a huge string.
+
+**Evidence:** new `server/tests/security-input-limits.test.ts` (6 tests): title 201 → 400 and
+no row; title exactly 200 → 201; location 201 → 400; 100 KB description on PUT → 400 and the
+stored event unchanged; name 101 → 400 and no sign-up; email 255+ → 400.
+Before the fix: 5/6 failed (server returned 200/201); the boundary test passed.
+After the fix: 6/6 pass; full suite green (server 59/59, client 8/8); `tsc --noEmit` clean.
+
+(F1: filled in next.)
 
 ## 6. Prevention
 
