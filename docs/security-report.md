@@ -1,0 +1,56 @@
+# Security Report – Lab 07
+
+Branch: `sec/scan-and-fix` · Date: 2026-12-09
+
+## 1. Scans run
+
+| Source | Command | Result |
+|---|---|---|
+| Semgrep (SAST) | `semgrep scan --config auto` (261 rules, 62 files) | 3 findings, all in `.github/workflows/ci.yml` |
+| npm audit | `npm audit --workspaces` | Before: 9 vulnerabilities (2 moderate, 5 high, 2 critical), all in devDependencies. After commit 415bfdc: 0 |
+| AI review | Claude Code, plan mode, prompt from the lab | 5 findings + 3 areas passed, see `docs/notes/ai-security-review.md` |
+
+## 2. Triage table
+
+| ID | Source | Finding | File:line | Real issue? | Sev. | Decision |
+|---|---|---|---|---|---|---|
+| F1 | AI review + Manual | No authorization on write endpoints: anyone can edit/delete any event (delete cascades to sign-ups) | server/src/routes/events.ts:37, :58 | Yes – confirmed with curl (see §3, check 1) | H | Fix now (F1) |
+| F2 | AI review + Manual | No error middleware: malformed JSON returns HTML with stack trace and server file paths | server/src/app.ts:10 | Yes – confirmed with curl (see §3, check 5) | M | Fix now (F2) |
+| F2 | AI review | Async handlers without try/catch on Express 4: a Prisma error (e.g. two concurrent DELETEs → P2025) is an unhandled rejection and stops the API process | server/src/routes/events.ts:11, :20, :37, :58 | Yes – confirmed by reading code (Express ^4.21, no unhandledRejection handler in index.ts) | M | Fix now (F2, same fix) |
+| F3 | AI review + Manual | No max length on title/description/location/name/email: storage DoS (100 KB per request) | server/src/validation.ts:13-44 | Yes | M | Fix now (F3) |
+| F4 | AI review | CORS allows every origin; a malicious page open in the organiser's browser can DELETE events on localhost:3001 | server/src/app.ts:9 | Yes – confirmed: OPTIONS from Origin http://evil.test returns Access-Control-Allow-Origin: * and allows DELETE. Client uses the Vite proxy (`vite.config.ts`, `fetch("/api/...")`), so CORS is not needed | M | Fix now (F4) |
+| F5 | Semgrep | github-actions-mutable-action-tag: actions referenced by tag, not commit SHA | .github/workflows/ci.yml:12, :13, :36 | Yes (supply-chain hardening) | L | Fix now: pin to 40-char SHA |
+| – | npm audit | tinypool ≤2.1.1 prototype pollution → RCE (critical) | via vitest (dev) | Yes, dev/CI only | L | Fixed in 415bfdc (vitest 5) |
+| – | npm audit | @vitest/mocker path traversal / code injection (moderate) | via vitest (dev) | Yes, dev only; browser mode not used | L | Fixed in 415bfdc (vitest 5) |
+| – | npm audit | deepmerge-ts <8 stack exhaustion, effect ≤3.22 ReDoS (high) | via prisma CLI (dev) | Yes, dev only; @prisma/client (runtime) not affected | L | Fixed in 415bfdc (npm audit fix) |
+| – | npm audit | esbuild ≤0.24.2: any website can read dev-server responses (moderate) | via vite 5 (dev) | Yes, dev machine only | L | Fixed in 415bfdc (vite 7) |
+| – | AI review | No pagination on GET /api/events (loads all rows) | server/src/routes/events.ts:13 | Yes | L | Later: Session 9 (with PostgreSQL migration) |
+| – | AI review | No rate limiting on write routes (sign-up spam) | server/src/routes/attendees.ts:10 | Yes | L | Later: before US-05 ships, needs new dependency or small limiter |
+| – | AI review | `new Date(startsAt)` accepts odd values ("1" → year 2001) | server/src/validation.ts:19 | Yes, data quality | L | Later: accept ISO-8601 only |
+| – | AI review | 409 "already signed up" reveals whether an email signed up | server/src/routes/attendees.ts:37 | Yes, minor | L | Accept: required by US-03 AC3 |
+| – | AI review | X-Powered-By header on, no security headers | server/src/app.ts:7 | Yes, defence in depth | L | Later: Session 9 |
+| – | AI review | Future CSV export (US-05) could allow formula injection | not written yet | N/A today | – | Apply when building US-05 |
+| – | Manual | Mass assignment (`data: req.body`) | server/src/routes/events.ts:27, :53 | **Not vulnerable** | – | Ignore: `validateEventInput` builds a new object with only title/description/location/startsAt, so extra fields like `id` or `createdAt` are dropped |
+| – | AI review | SQL/NoSQL/command injection | server/src/db.ts, routes | **Not vulnerable** | – | Ignore: only Prisma query API (parameterised), no `$queryRaw`; search filters in JS (events.ts:14); `child_process` only in test setup with a fixed command |
+
+## 3. Five manual checks
+
+| # | Check | How we checked | Result |
+|---|---|---|---|
+| 1 | Can a user edit/delete another user's data by changing the id? | Created event 32 with `curl -X POST /api/events`, then `curl -i -X DELETE http://localhost:3001/api/events/32` with no login or token | `204 No Content` – event deleted. There is no login (PRD: out of scope), so anyone can delete or edit any event. Known risk → F1 |
+| 2 | Passwords hashed with bcrypt/argon2? | Searched schema.prisma and server/src | N/A – no accounts or passwords exist |
+| 3 | Secrets in code or git history? | `git log --all --full-history -- .env server/.env`; `git grep` for secret/apiKey/password assignments in server/src and client/src | No results – .env never committed; no hard-coded secrets |
+| 4 | dangerouslySetInnerHTML with user input? | `git grep -n dangerouslySetInnerHTML -- client/src` | No results – React escapes all output |
+| 5 | Stack trace returned on error? | `curl -i -X POST http://localhost:3001/api/events -H "Content-Type: application/json" --data-raw "{bad"` | `400` with HTML body containing `SyntaxError ... at parse (D:\vscode\lab3_AI_course\node_modules\body-parser\lib\types\json.js:96:19)` – stack trace and server file paths leaked → F2 |
+
+## 4. Known risks
+
+- **No authentication (PRD: out of scope).** Until F1 is fixed, anyone who can reach the API can change or delete every event. US-05 (CSV export of names and emails) must not ship before this is fixed.
+
+## 5. Fixes
+
+(Filled in during Part C: F1, F2, F3 – risk, before → after, why the fix works, evidence.)
+
+## 6. Prevention
+
+(Filled in during Part E: CI security job, npm audit step, Security rules in CLAUDE.md.)
