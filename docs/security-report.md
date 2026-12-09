@@ -49,7 +49,43 @@ Branch: `sec/scan-and-fix` · Date: 2026-12-09
 
 ## 5. Fixes
 
-(Filled in during Part C: F1, F2, F3 – risk, before → after, why the fix works, evidence.)
+### F2 – Stack trace leak and unhandled async errors (Medium)
+
+**Risk:** a malformed JSON body (`{bad`) made Express answer with an HTML page containing the
+stack trace and server file paths (`D:\vscode\lab3_AI_course\node_modules\body-parser\...`).
+Separately, the events routes were async handlers on Express 4 without try/catch: any Prisma
+error (for example two DELETE requests for the same id at once → P2025) became an unhandled
+promise rejection, so the request hung and Node could stop the API process.
+Found by AI review, confirmed with curl (§3, check 5).
+
+**Before → after:** commit `sec: generic error handler, no stack traces, async errors handled (F2)`
+
+- New `server/src/errors.ts`: `asyncHandler()` passes a rejected promise to `next(err)`;
+  `errorHandler` maps `entity.parse.failed` → `400 { errors: ["invalid JSON"] }`,
+  `entity.too.large` → 413, Prisma P2025/P2003 → `404 { errors: ["event not found"] }`,
+  anything else → `500 { errors: ["internal server error"] }` and logs the detail on the server only.
+- `server/src/app.ts`: `app.use(errorHandler)` registered after all routes.
+- `server/src/routes/events.ts`, `attendees.ts`: every handler wrapped in `asyncHandler(...)`.
+
+```diff
+- eventsRouter.delete("/:id", async (req, res) => {
++ eventsRouter.delete("/:id", asyncHandler(async (req, res) => {
+  ...
++ app.use(errorHandler); // last middleware
+```
+
+**Why the fix works:** every error now ends in one place on the server. The client always gets
+a JSON body with a fixed, generic message, so no stack, path or Prisma text can reach it, and a
+failing database call returns 500/404 instead of hanging or crashing the process. Nothing was
+hidden: no `nosemgrep`, `eslint-disable`, `@ts-ignore` or skipped tests.
+
+**Evidence:** new `server/tests/security-errors.test.ts` (3 tests):
+malformed JSON → 400 JSON, no internals; database error → 500 generic; concurrent delete (P2025)
+→ 404. Before the fix: 3/3 failed (HTML response, 2 s timeouts, "Unhandled Rejection").
+After the fix: 3/3 pass; full suite green (server 53/53, client 8/8); `tsc --noEmit` clean.
+Re-run of the curl check now returns `400 {"errors":["invalid JSON"]}` with `Content-Type: application/json`.
+
+(F1, F3: filled in next.)
 
 ## 6. Prevention
 
