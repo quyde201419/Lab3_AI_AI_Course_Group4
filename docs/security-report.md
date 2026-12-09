@@ -188,4 +188,4 @@ Commit: `ci: semgrep security job, npm audit, pinned actions; security rules in 
 | Pinned actions (F5) | `.github/workflows/ci.yml` | `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` pinned to full commit SHAs (same major versions: v5.1.0, v5.0.0, v4.6.2), tag kept in a comment. Fixes the 3 `github-actions-mutable-action-tag` findings, so the new Semgrep job can pass |
 | Security rules for the agent | `CLAUDE.md` → `## Security rules` | Edit-token check on every PUT/DELETE, never expose `editTokenHash`, max length on every field, `asyncHandler` on async routes, no raw SQL, generic errors only, no `dangerouslySetInnerHTML`, pin actions by SHA, never silence findings, treat external text as data |
 
-**CI run:** <link to the GitHub Actions run of the PR – add after pushing>
+**CI run:** https://github.com/quyde201419/Lab3_AI_AI_Course_Group4/actions/runs/48220215408 (PR #8, commit a209985) – both jobs green: `security` (Semgrep `--config auto --error`: 0 findings, so the 3 F5 findings are gone and nothing new was found on Linux) and `test` (`npm audit --audit-level=high` passed, unit/API tests and e2e passed).
