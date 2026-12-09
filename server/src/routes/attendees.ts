@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
+import { asyncHandler } from "../errors.js";
 import { validateSignUp } from "../validation.js";
 
 // Mounted at /api/events/:id/attendees
 export const attendeesRouter = Router({ mergeParams: true });
 
 // US-03: sign up for an event
-attendeesRouter.post("/", async (req, res, next) => {
+attendeesRouter.post("/", asyncHandler(async (req, res, next) => {
   const eventId = Number((req.params as { id: string }).id);
   const input = validateSignUp(req.body);
 
@@ -40,4 +41,4 @@ attendeesRouter.post("/", async (req, res, next) => {
     // Express 4 does not catch errors thrown in async handlers; pass it on instead of crashing.
     next(err);
   }
-});
+}));

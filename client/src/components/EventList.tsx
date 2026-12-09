@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EventItem, deleteEvent } from "../api";
+import { EventItem, canEditEvent, deleteEvent } from "../api";
 import { EditEventForm } from "./EditEventForm";
 import { SignUpForm } from "./SignUpForm";
 
@@ -37,14 +37,18 @@ function EventCard({ ev, onChanged }: { ev: EventItem; onChanged: () => void }) 
             {new Date(ev.startsAt).toLocaleString()} · {ev.location}
           </div>
           {ev.description && <p>{ev.description}</p>}
-          <div className="actions">
-            <button type="button" onClick={() => setEditing(true)}>
-              Edit
-            </button>
-            <button type="button" onClick={remove}>
-              Delete
-            </button>
-          </div>
+          {/* F1: only the browser that created the event holds its edit token. Hiding the buttons
+              is just UX; the server rejects edits and deletes without the token (403). */}
+          {canEditEvent(ev.id) && (
+            <div className="actions">
+              <button type="button" onClick={() => setEditing(true)}>
+                Edit
+              </button>
+              <button type="button" onClick={remove}>
+                Delete
+              </button>
+            </div>
+          )}
         </>
       )}
       {error && <p className="error">{error}</p>}

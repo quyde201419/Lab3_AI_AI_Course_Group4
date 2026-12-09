@@ -44,28 +44,60 @@ export async function signUp(eventId: number, input: SignUpInput): Promise<void>
   );
 }
 
+// Lab 07 – F1: the server returns an edit token once, when an event is created. This browser
+// keeps it in localStorage and sends it with every edit or delete; the server checks it.
+const EDIT_TOKENS_KEY = "eventEditTokens";
+
+function readEditTokens(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(EDIT_TOKENS_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeEditTokens(tokens: Record<string, string>) {
+  localStorage.setItem(EDIT_TOKENS_KEY, JSON.stringify(tokens));
+}
+
+// True when this browser created the event (and so may edit or delete it).
+export function canEditEvent(id: number): boolean {
+  return Boolean(readEditTokens()[id]);
+}
+
+function editTokenHeader(id: number): Record<string, string> {
+  const token = readEditTokens()[id];
+  return token ? { "X-Edit-Token": token } : {};
+}
+
 export async function updateEvent(id: number, input: NewEvent): Promise<EventItem> {
   return handle(
     await fetch(`/api/events/${id}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...editTokenHeader(id) },
       body: JSON.stringify(input),
     }),
   );
 }
 
 export async function deleteEvent(id: number): Promise<void> {
-  const res = await fetch(`/api/events/${id}`, { method: "DELETE" });
+  const res = await fetch(`/api/events/${id}`, { method: "DELETE", headers: editTokenHeader(id) });
   // 204 has no body, so do not go through handle()'s res.json() on success.
   if (!res.ok) await handle(res);
+  const tokens = readEditTokens();
+  delete tokens[id];
+  writeEditTokens(tokens);
 }
 
 export async function createEvent(input: NewEvent): Promise<EventItem> {
-  return handle(
+  const { editToken, ...event } = await handle<EventItem & { editToken?: string }>(
     await fetch("/api/events", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     }),
   );
+  if (editToken) writeEditTokens({ ...readEditTokens(), [event.id]: editToken });
+  return event;
 }
