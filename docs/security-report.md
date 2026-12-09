@@ -45,9 +45,66 @@ Branch: `sec/scan-and-fix` · Date: 2026-12-09
 
 ## 4. Known risks
 
-- **No authentication (PRD: out of scope).** Until F1 is fixed, anyone who can reach the API can change or delete every event. US-05 (CSV export of names and emails) must not ship before this is fixed.
+- **No authentication (PRD: out of scope).** F1 now requires a per-event edit token for edit/delete, but there are still no user accounts: losing the token (cleared browser storage, another device) means losing edit access. US-05 (CSV export of names and emails) must not ship before this is fixed.
 
 ## 5. Fixes
+
+### F1 – Anyone can edit or delete any event (High)
+
+**Risk:** `PUT` and `DELETE /api/events/:id` only looked up the event by id. There is no login
+(PRD: out of scope), so anyone who could reach the API could rewrite or delete every event, and
+the delete cascades to all its sign-ups. Found by AI review and the manual check: event 32 was
+deleted with `curl -X DELETE` and no credentials (§3, check 1).
+
+**Approach – edit token (no accounts needed):** when an event is created the server generates a
+random token (32 bytes, base64url) and returns it **once** in the 201 response. Only its SHA-256
+hash is stored. `PUT`/`DELETE` must send it in the `X-Edit-Token` header; a missing or wrong token
+gets `403 { errors: ["forbidden"] }` and nothing changes.
+
+**Before → after:** commit `sec: edit token required to update or delete an event (F1)`
+
+```diff
+  // server/src/routes/events.ts – DELETE (PUT is the same)
+- if (!(await prisma.event.findUnique({ where: { id } }))) { ...404 }
+- await prisma.event.delete({ where: { id } });
++ const existing = await prisma.event.findUnique({ where: { id } });
++ if (!existing) { ...404 }
++ if (!editTokenMatches(req.get("X-Edit-Token"), existing.editTokenHash)) {
++   res.status(403).json({ errors: ["forbidden"] }); return;
++ }
++ await prisma.event.delete({ where: { id } });
+```
+
+- `server/src/edit-token.ts` (new): `newEditToken()`, `hashEditToken()` (SHA-256),
+  `editTokenMatches()` (constant-time `timingSafeEqual`), `withoutTokenHash()`.
+- `server/prisma/schema.prisma` + migration `20261209030000_add_event_edit_token`:
+  `Event.editTokenHash String?`.
+- `POST /api/events` returns `{ ...event, editToken }`; no response ever contains `editTokenHash`.
+- Client `api.ts`: keeps the token in `localStorage` after create and sends it on edit/delete.
+  `EventList.tsx` shows Edit/Delete only in the browser that holds the token – UX only; the
+  server check is what enforces it.
+
+**Why the fix works:** the check is on the server, after loading the event and before any
+write, so changing the request in the browser or with curl cannot bypass it. The token is 256
+bits of randomness, so it cannot be guessed, and the database only holds its hash, so a leaked
+`dev.db` does not reveal tokens. A plain SHA-256 is enough here (unlike passwords) because the
+token is long and random. Comparison is constant-time.
+
+**Known limits:** the token lives in the creator's browser; clearing storage or switching device
+loses edit access (acceptable until accounts exist, see §4). Events created before this
+migration have no token, so nobody can edit or delete them through the API.
+
+**Evidence:** new `server/tests/security-ownership.test.ts` (7 tests): token returned once,
+random, stored only as a hash; list never exposes token or hash; DELETE without token → 403 and
+event kept; DELETE with another event's token (user B vs user A) → 403 and event kept; DELETE
+with the right token → 204; PUT with a wrong token → 403 and title unchanged; PUT with the right
+token → 200 without the hash.
+Before the fix: 6/7 failed (edits and deletes succeeded without a token).
+After the fix: 7/7 pass. Existing edit/delete tests now send a valid token; no assertion was
+removed or weakened. Full suite green: server 66/66, client 8/8, e2e 3/3 (create → edit →
+delete in a real browser); `tsc --noEmit` clean for server and client. Semgrep re-scan on
+Windows failed with a tool error (`semgrep-core rule validation failed`), not a finding; it will
+be re-run by the CI security job (Part E).
 
 ### F2 – Stack trace leak and unhandled async errors (Medium)
 
@@ -118,7 +175,7 @@ stored event unchanged; name 101 → 400 and no sign-up; email 255+ → 400.
 Before the fix: 5/6 failed (server returned 200/201); the boundary test passed.
 After the fix: 6/6 pass; full suite green (server 59/59, client 8/8); `tsc --noEmit` clean.
 
-(F1: filled in next.)
+
 
 ## 6. Prevention
 

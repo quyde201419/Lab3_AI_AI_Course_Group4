@@ -14,6 +14,9 @@ model Event {
   location    String
   startsAt    DateTime
   createdAt   DateTime @default(now())
+  // Lab 07 – F1: SHA-256 of the random edit token returned once on create. Never sent to clients.
+  // Null for events created before this migration: nobody can edit or delete those through the API.
+  editTokenHash String?
   attendees   Attendee[]
 }
 

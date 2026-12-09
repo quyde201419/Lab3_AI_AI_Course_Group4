@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../db.js";
 import { asyncHandler } from "../errors.js";
+import { EDIT_TOKEN_HEADER, editTokenMatches, hashEditToken, newEditToken, withoutTokenHash } from "../edit-token.js";
 import { validateEventInput } from "../validation.js";
 
 export const eventsRouter = Router();
@@ -14,7 +15,7 @@ eventsRouter.get("/", asyncHandler(async (req, res) => {
   const events = await prisma.event.findMany({ orderBy: { startsAt: "asc" }, include: { _count: { select: { attendees: true } } } });
   const matching = q ? events.filter((ev) => ev.title.toLocaleLowerCase().includes(q)) : events;
   // US-03: expose the number of sign-ups as attendeeCount
-  res.json(matching.map(({ _count, ...ev }) => ({ ...ev, attendeeCount: _count.attendees })));
+  res.json(matching.map(({ _count, ...ev }) => ({ ...withoutTokenHash(ev), attendeeCount: _count.attendees })));
 }));
 
 // US-01: create an event
@@ -25,8 +26,10 @@ eventsRouter.post("/", asyncHandler(async (req, res) => {
     return;
   }
 
-  const event = await prisma.event.create({ data: input.value });
-  res.status(201).json(event);
+  // F1: the creator gets the edit token once; only its hash is stored.
+  const editToken = newEditToken();
+  const event = await prisma.event.create({ data: { ...input.value, editTokenHash: hashEditToken(editToken) } });
+  res.status(201).json({ ...withoutTokenHash(event), editToken });
 }));
 
 function parseId(raw: string): number | null {
@@ -46,13 +49,19 @@ eventsRouter.put("/:id", asyncHandler(async (req, res) => {
     res.status(400).json({ errors: input.errors });
     return;
   }
-  if (!(await prisma.event.findUnique({ where: { id } }))) {
+  const existing = await prisma.event.findUnique({ where: { id } });
+  if (!existing) {
     res.status(404).json({ errors: ["event not found"] });
+    return;
+  }
+  // F1: only the holder of this event's edit token may change it (checked on the server).
+  if (!editTokenMatches(req.get(EDIT_TOKEN_HEADER), existing.editTokenHash)) {
+    res.status(403).json({ errors: ["forbidden"] });
     return;
   }
 
   const event = await prisma.event.update({ where: { id }, data: input.value });
-  res.json(event);
+  res.json(withoutTokenHash(event));
 }));
 
 // US-04: delete an event; its sign-ups go with it (onDelete: Cascade in schema.prisma)
@@ -62,8 +71,14 @@ eventsRouter.delete("/:id", asyncHandler(async (req, res) => {
     res.status(400).json({ errors: ["event id must be a positive integer"] });
     return;
   }
-  if (!(await prisma.event.findUnique({ where: { id } }))) {
+  const existing = await prisma.event.findUnique({ where: { id } });
+  if (!existing) {
     res.status(404).json({ errors: ["event not found"] });
+    return;
+  }
+  // F1: only the holder of this event's edit token may delete it (checked on the server).
+  if (!editTokenMatches(req.get(EDIT_TOKEN_HEADER), existing.editTokenHash)) {
+    res.status(403).json({ errors: ["forbidden"] });
     return;
   }
 

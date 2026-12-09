@@ -2,16 +2,20 @@ import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { app } from "../src/app.js";
 import { prisma } from "../src/db.js";
+import { hashEditToken } from "../src/edit-token.js";
+
+// F1: PUT/DELETE need the event's edit token; events made here carry the hash of TOKEN.
+const TOKEN = "test-edit-token";
 
 function makeEvent(title: string, location = "Hall", startsAt = "2026-12-20T18:00:00Z") {
-  return prisma.event.create({ data: { title, location, startsAt: new Date(startsAt), description: "old" } });
+  return prisma.event.create({ data: { title, location, startsAt: new Date(startsAt), description: "old", editTokenHash: hashEditToken(TOKEN) } });
 }
 
 describe("US-04 PUT /api/events/:id", () => {
   it("AC1: updates every field, returns 200 and saves it", async () => {
     const ev = await makeEvent("Club meeting");
 
-    const res = await request(app).put(`/api/events/${ev.id}`).send({
+    const res = await request(app).put(`/api/events/${ev.id}`).set("X-Edit-Token", TOKEN).send({
       title: " Club meeting (moved) ",
       location: "Room 204",
       startsAt: "2027-01-05T09:30:00Z",
@@ -36,7 +40,7 @@ describe("US-04 PUT /api/events/:id", () => {
     const other = await makeEvent("Board games", "Cafe");
 
     const res = await request(app)
-      .put(`/api/events/${target.id}`)
+      .put(`/api/events/${target.id}`).set("X-Edit-Token", TOKEN)
       .send({ title: "Photo walk 2", location: "Lake", startsAt: "2027-02-01T08:00:00Z", description: "" });
 
     // Without these two lines the test passed even when PUT did not exist (nothing changed at all).
@@ -53,7 +57,7 @@ describe("US-04 PUT /api/events/:id", () => {
   ])("AC2: returns 400 for %s and leaves the event unchanged", async (_label, body, message) => {
     const ev = await makeEvent("Original title", "Original place");
 
-    const res = await request(app).put(`/api/events/${ev.id}`).send(body);
+    const res = await request(app).put(`/api/events/${ev.id}`).set("X-Edit-Token", TOKEN).send(body);
 
     expect(res.status).toBe(400);
     expect(res.body.errors).toEqual(expect.arrayContaining([expect.stringMatching(message)]));
@@ -63,7 +67,7 @@ describe("US-04 PUT /api/events/:id", () => {
 
   it("AC4: returns 404 'event not found' for an unknown id", async () => {
     const res = await request(app)
-      .put("/api/events/424242")
+      .put("/api/events/424242").set("X-Edit-Token", TOKEN)
       .send({ title: "Ghost", location: "Nowhere", startsAt: "2027-01-05T09:30:00Z" });
 
     expect(res.status).toBe(404);
@@ -72,7 +76,7 @@ describe("US-04 PUT /api/events/:id", () => {
   });
 
   it("returns 400 when the id is not a number", async () => {
-    const res = await request(app).put("/api/events/abc").send({ title: "X", location: "Y", startsAt: "2027-01-05T09:30:00Z" });
+    const res = await request(app).put("/api/events/abc").set("X-Edit-Token", TOKEN).send({ title: "X", location: "Y", startsAt: "2027-01-05T09:30:00Z" });
 
     expect(res.status).toBe(400);
   });
@@ -90,7 +94,7 @@ describe("US-04 DELETE /api/events/:id", () => {
       ],
     });
 
-    const res = await request(app).delete(`/api/events/${ev.id}`);
+    const res = await request(app).delete(`/api/events/${ev.id}`).set("X-Edit-Token", TOKEN);
 
     expect(res.status).toBe(204);
     expect(await prisma.event.findUnique({ where: { id: ev.id } })).toBeNull();
@@ -104,7 +108,7 @@ describe("US-04 DELETE /api/events/:id", () => {
   it("AC4: returns 404 for an unknown id and deletes nothing", async () => {
     await makeEvent("Still here");
 
-    const res = await request(app).delete("/api/events/424242");
+    const res = await request(app).delete("/api/events/424242").set("X-Edit-Token", TOKEN);
 
     expect(res.status).toBe(404);
     expect(res.body.errors).toEqual(["event not found"]);

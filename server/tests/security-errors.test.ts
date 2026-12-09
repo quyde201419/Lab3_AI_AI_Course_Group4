@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import { prisma } from "../src/db.js";
+import { hashEditToken } from "../src/edit-token.js";
 
 // Lab 07 – F2: errors must not leak stack traces or crash the API.
 
@@ -40,7 +41,7 @@ describe("F2 – error handling", () => {
 
   it("an event deleted by a concurrent request (Prisma P2025) returns 404, not a crash", async () => {
     const ev = await prisma.event.create({
-      data: { title: "Race", location: "Hall", startsAt: new Date("2027-01-01T10:00:00Z") },
+      data: { title: "Race", location: "Hall", startsAt: new Date("2027-01-01T10:00:00Z"), editTokenHash: hashEditToken("race-token") },
     });
     vi.spyOn(prisma.event, "delete").mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError("Record to delete does not exist.", {
@@ -49,7 +50,7 @@ describe("F2 – error handling", () => {
       }),
     );
 
-    const res = await request(app).delete(`/api/events/${ev.id}`).timeout(2000);
+    const res = await request(app).delete(`/api/events/${ev.id}`).set("X-Edit-Token", "race-token").timeout(2000);
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ errors: ["event not found"] });
