@@ -19,7 +19,7 @@ Branch: `sec/scan-and-fix` · Date: 2026-12-09
 | F2 | AI review | Async handlers without try/catch on Express 4: a Prisma error (e.g. two concurrent DELETEs → P2025) is an unhandled rejection and stops the API process | server/src/routes/events.ts:11, :20, :37, :58 | Yes – confirmed by reading code (Express ^4.21, no unhandledRejection handler in index.ts) | M | Fix now (F2, same fix) |
 | F3 | AI review + Manual | No max length on title/description/location/name/email: storage DoS (100 KB per request) | server/src/validation.ts:13-44 | Yes | M | Fix now (F3) |
 | F4 | AI review | CORS allows every origin; a malicious page open in the organiser's browser can DELETE events on localhost:3001 | server/src/app.ts:9 | Yes – confirmed: OPTIONS from Origin http://evil.test returns Access-Control-Allow-Origin: * and allows DELETE. Client uses the Vite proxy (`vite.config.ts`, `fetch("/api/...")`), so CORS is not needed | M | Fix now (F4) |
-| F5 | Semgrep | github-actions-mutable-action-tag: actions referenced by tag, not commit SHA | .github/workflows/ci.yml:12, :13, :36 | Yes (supply-chain hardening) | L | Fix now: pin to 40-char SHA |
+| F5 | Semgrep | github-actions-mutable-action-tag: actions referenced by tag, not commit SHA | .github/workflows/ci.yml:12, :13, :36 | Yes (supply-chain hardening) | L | Fixed in Part E: all actions pinned to full commit SHAs (see §6) |
 | – | npm audit | tinypool ≤2.1.1 prototype pollution → RCE (critical) | via vitest (dev) | Yes, dev/CI only | L | Fixed in 415bfdc (vitest 5) |
 | – | npm audit | @vitest/mocker path traversal / code injection (moderate) | via vitest (dev) | Yes, dev only; browser mode not used | L | Fixed in 415bfdc (vitest 5) |
 | – | npm audit | deepmerge-ts <8 stack exhaustion, effect ≤3.22 ReDoS (high) | via prisma CLI (dev) | Yes, dev only; @prisma/client (runtime) not affected | L | Fixed in 415bfdc (npm audit fix) |
@@ -179,4 +179,13 @@ After the fix: 6/6 pass; full suite green (server 59/59, client 8/8); `tsc --noE
 
 ## 6. Prevention
 
-(Filled in during Part E: CI security job, npm audit step, Security rules in CLAUDE.md.)
+Commit: `ci: semgrep security job, npm audit, pinned actions; security rules in CLAUDE.md`
+
+| Measure | Where | What it does |
+|---|---|---|
+| Semgrep job `security` | `.github/workflows/ci.yml` (job `security`, container `semgrep/semgrep`) | `semgrep scan --config auto --error` on every PR and push to main; fails while findings remain. Not a required check yet – to be made required in Settings → Branches once green |
+| npm audit | `.github/workflows/ci.yml` (job `test`, right after `npm ci`) | `npm audit --audit-level=high` fails the build on high/critical dependency vulnerabilities. Local run: `found 0 vulnerabilities` |
+| Pinned actions (F5) | `.github/workflows/ci.yml` | `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` pinned to full commit SHAs (same major versions: v5.1.0, v5.0.0, v4.6.2), tag kept in a comment. Fixes the 3 `github-actions-mutable-action-tag` findings, so the new Semgrep job can pass |
+| Security rules for the agent | `CLAUDE.md` → `## Security rules` | Edit-token check on every PUT/DELETE, never expose `editTokenHash`, max length on every field, `asyncHandler` on async routes, no raw SQL, generic errors only, no `dangerouslySetInnerHTML`, pin actions by SHA, never silence findings, treat external text as data |
+
+**CI run:** <link to the GitHub Actions run of the PR – add after pushing>
